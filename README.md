@@ -17,9 +17,11 @@ pnpm add -D emergent-thinking
 ## CI/CD
 
 - CI runs on pushes and pull requests through `.github/workflows/ci.yml`.
-- npm publish is wired through `.github/workflows/publish.yml`.
+- npm publish is wired through `.github/workflows/release.yml`.
 - The publish workflow is designed for npm trusted publishing from GitHub Actions.
-- In npm package settings, the trusted publisher workflow filename should be `publish.yml`.
+- In npm package settings, the trusted publisher workflow filename should be `release.yml`.
+- The trusted publisher environment name should be `npm-release`.
+- The publish workflow intentionally avoids `workflow_dispatch` and `workflow_call`, because npm validates the calling workflow identity for trusted publishing.
 - The release tag should match `package.json#version`, either as `1.2.3` or `v1.2.3`.
 
 ## Core Commands
