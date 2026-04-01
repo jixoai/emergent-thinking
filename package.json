@@ -1,0 +1,65 @@
+{
+  "name": "emergent-thinking",
+  "version": "0.0.0",
+  "description": "CLI-first project-local thinking ledger for multi-agent architecture work",
+  "type": "module",
+  "author": "jixoai",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jixoai/emergent-thinking.git"
+  },
+  "bugs": {
+    "url": "https://github.com/jixoai/emergent-thinking/issues"
+  },
+  "homepage": "https://github.com/jixoai/emergent-thinking#readme",
+  "publishConfig": {
+    "access": "public"
+  },
+  "bin": {
+    "emergent-thinking": "./dist/cli.js"
+  },
+  "exports": {
+    ".": {
+      "import": "./dist/index.js",
+      "types": "./dist/index.d.ts"
+    }
+  },
+  "files": [
+    "dist",
+    "skills",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "tsdown src/index.ts src/cli.ts --format esm --dts --unbundle",
+    "dev": "tsx src/cli.ts",
+    "prepack": "pnpm build",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "ts": "tsc --noEmit"
+  },
+  "keywords": [
+    "cli",
+    "agent",
+    "skills",
+    "architecture",
+    "thinking"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.16.0"
+  },
+  "dependencies": {
+    "zod": "^4.1.11"
+  },
+  "devDependencies": {
+    "@types/node": "^24.6.0",
+    "@vitest/coverage-v8": "^3.2.4",
+    "prettier": "^3.6.2",
+    "prettier-plugin-organize-imports": "^4.3.0",
+    "prettier-plugin-tailwindcss": "^0.7.1",
+    "tsdown": "^0.15.6",
+    "tsx": "^4.20.5",
+    "typescript": "^5.9.3",
+    "vitest": "^3.2.4"
+  }
+}
