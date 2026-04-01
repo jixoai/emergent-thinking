@@ -17,6 +17,7 @@ import {
 import { resolveExecutionContext } from "./context.js";
 import { errorData } from "./errors.js";
 import { writeJson } from "./output.js";
+import { getPackageVersion } from "./package-version.js";
 
 const HELP_TEXT = `Usage:
   emergent-thinking context show
@@ -47,7 +48,11 @@ export async function runCli(argv: string[], io: RunCliOptions) {
   try {
     const parsed = parseCliArgs(argv);
     if (parsed.version) {
-      await writeJson(io.stdout, { ok: true, version: "0.1.0" }, { pretty: parsed.pretty });
+      await writeJson(
+        io.stdout,
+        { ok: true, version: await getPackageVersion() },
+        { pretty: parsed.pretty },
+      );
       return 0;
     }
 

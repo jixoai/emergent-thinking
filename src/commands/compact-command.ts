@@ -2,6 +2,7 @@ import { join } from "node:path";
 
 import { ensureDirectory } from "../filesystem.js";
 import { loadSession, sessionDirectory, updateSession } from "../session.js";
+import { hydrateSessionSummary } from "../session-summary.js";
 import { buildCompactEntries, withSessionDatabase, writeArtifact } from "../store.js";
 import type { CompactEntry, ExecutionContext } from "../types.js";
 
@@ -31,7 +32,7 @@ export async function handleCompact(
 
   return {
     compact: compactText,
-    session,
+    session: await hydrateSessionSummary(context, session),
   };
 }
 
