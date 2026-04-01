@@ -3,6 +3,7 @@
   "version": "0.0.0",
   "description": "CLI-first project-local thinking ledger for multi-agent architecture work",
   "type": "module",
+  "packageManager": "pnpm@10.22.0",
   "author": "jixoai",
   "repository": {
     "type": "git",

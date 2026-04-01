@@ -14,6 +14,14 @@ pnpm add -D emergent-thinking
 - `npm publish` will build automatically through `prepack`.
 - Package contents are limited by the `files` field in `package.json`.
 
+## CI/CD
+
+- CI runs on pushes and pull requests through `.github/workflows/ci.yml`.
+- npm publish is wired through `.github/workflows/publish.yml`.
+- The publish workflow is designed for npm trusted publishing from GitHub Actions.
+- In npm package settings, the trusted publisher workflow filename should be `publish.yml`.
+- The release tag should match `package.json#version`, either as `1.2.3` or `v1.2.3`.
+
 ## Core Commands
 
 ```bash
