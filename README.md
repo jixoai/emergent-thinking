@@ -194,6 +194,21 @@ This repository includes an installable skill:
 npx skills add jixoai/emergent-thinking -a codex -a claude-code
 ```
 
+## Release Flow
+
+Release management is handled with Changesets plus npm trusted publishing.
+
+- `pnpm changeset`: record a user-visible change
+- `pnpm version-packages`: apply pending changesets to `package.json` and `CHANGELOG.md`
+- `pnpm release`: publish any unpublished version already present on `main`
+
+Operationally:
+
+- normal feature PRs should include a `.changeset/*.md` file when they affect users
+- the `Release` workflow opens or updates a release PR on `main`
+- merging that PR commits the version bump and changelog
+- the next `main` run publishes to npm through trusted publishing
+
 ## Inspect AI Micro-Benchmarks
 
 For fast protocol iteration, this repository also includes an `inspect-ai` harness in [evals/inspect_ai](/Users/kzf/Dev/GitHub/jixoai-labs/emergent-thinking/evals/inspect_ai/README.md).

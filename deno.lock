@@ -1301,12 +1301,14 @@
   "workspace": {
     "packageJson": {
       "dependencies": [
+        "npm:@changesets/cli@^2.30.0",
         "npm:@types/node@^24.6.0",
         "npm:@vitest/coverage-v8@^3.2.4",
         "npm:prettier-plugin-organize-imports@^4.3.0",
         "npm:prettier-plugin-tailwindcss@~0.7.1",
         "npm:prettier@^3.6.2",
         "npm:tsdown@~0.15.6",
+        "npm:tsx@^4.21.0",
         "npm:typescript@^5.9.3",
         "npm:vitest@^3.2.4",
         "npm:zod@^4.1.11"

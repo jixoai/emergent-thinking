@@ -28,6 +28,7 @@
   "files": [
     "dist",
     "skills",
+    "CHANGELOG.md",
     "README.md"
   ],
   "scripts": {
@@ -41,14 +42,17 @@
     "bench:xiangqi:claude:emergent": "deno -A ./scripts/run-xiangqi-emergent-verify.ts",
     "bench:xiangqi:claude:single-agent": "deno -A ./scripts/run-xiangqi-emergent-verify.ts --delegation-mode single-agent",
     "bench:xiangqi:claude:subagents": "deno -A ./scripts/run-xiangqi-emergent-verify.ts --delegation-mode subagents",
+    "changeset": "changeset",
     "emergent-thinking": "deno -A ./src/cli.ts",
     "dev": "deno -A ./src/cli.ts",
     "inspect:sync": "cd evals/inspect_ai && uv sync",
     "prepack": "pnpm build",
+    "release": "changeset publish",
     "smoke:self": "deno -A ./scripts/run-self-smoke.ts",
     "test": "vitest run",
     "test:watch": "vitest",
-    "ts": "tsc --noEmit"
+    "ts": "tsc --noEmit",
+    "version-packages": "changeset version"
   },
   "keywords": [
     "cli",
@@ -68,12 +72,14 @@
     "zod": "^4.1.11"
   },
   "devDependencies": {
+    "@changesets/cli": "^2.30.0",
     "@types/node": "^24.6.0",
     "@vitest/coverage-v8": "^3.2.4",
     "prettier": "^3.6.2",
     "prettier-plugin-organize-imports": "^4.3.0",
     "prettier-plugin-tailwindcss": "^0.7.1",
     "tsdown": "^0.15.6",
+    "tsx": "^4.21.0",
     "typescript": "^5.9.3",
     "vitest": "^3.2.4"
   }
