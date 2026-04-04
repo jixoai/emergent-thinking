@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.2
+
+### Patch Changes
+
+- Repair installer prompt injection flow and expand managed agent injection targets.
+
 ## 0.2.1
 
 ### Patch Changes
