@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.0
+
+### Minor Changes
+
+- Ship the CLI installer and upgrade workflow as a first-class release surface.
+  - Add `emergent-thinking install` and `emergent-thinking upgrade` orchestration for skills, command injection, and optional global prompt injection.
+  - Split installer logic into focused modules and make path resolution honor the provided runtime environment.
+  - Move package builds onto an explicit `tsdown` config and add smoke coverage for both install and upgrade flows.
+
 All notable changes to this project will be documented in this file.
 
 ## 0.1.0
