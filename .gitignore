@@ -11,3 +11,13 @@ coverage/
 .vscode/
 .idea/
 emergent-thinking.json
+.venv/
+evals/inspect_ai/.venv/
+evals/inspect_ai/.inspect/
+evals/inspect_ai/logs/
+evals/inspect_ai/tasks/__pycache__/
+evals/inspect_ai/tests/__pycache__/
+evals/inspect_ai/.pytest_cache/
+artifactsbench-*.png
+xiangqi-*.png
+http:/

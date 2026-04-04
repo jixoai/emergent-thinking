@@ -1,1 +1,1 @@
-export { runCli } from "./cli-core.js";
+export { runCli } from "./cli/runner.js";

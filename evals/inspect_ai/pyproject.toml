@@ -1,0 +1,17 @@
+[project]
+name = "inspect-emergent-evals"
+version = "0.1.0"
+description = "Inspect AI evaluation harness for emergent-thinking"
+requires-python = ">=3.11"
+dependencies = [
+    "anthropic>=0.88.0",
+    "google-genai>=1.70.0",
+    "inspect-ai>=0.3.204",
+    "openai>=2.30.0",
+    "socksio>=1.0.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.4.2",
+]

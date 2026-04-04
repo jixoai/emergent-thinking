@@ -5,7 +5,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { PassThrough, Readable } from "node:stream";
 
-import { runCli } from "../src/cli-core.js";
+import { runCli } from "../src/cli/runner.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 export const packageRoot = resolve(__dirname, "..");
@@ -75,9 +75,9 @@ export async function invokeCli(args: string[], options: { cwd: string; stdin?: 
 
   return {
     exitCode,
-    stderrJson: stderrText.trim().length === 0 ? undefined : JSON.parse(stderrText),
+    stderrJson: parseJson(stderrText),
     stderrText,
-    stdoutJson: stdoutText.trim().length === 0 ? undefined : JSON.parse(stdoutText),
+    stdoutJson: parseJson(stdoutText),
     stdoutText,
   };
 }
@@ -116,4 +116,63 @@ export async function spawnCli(args: string[], options: { cwd: string; stdin?: s
     }
     child.stdin.end();
   });
+}
+
+function parseJson(value: string) {
+  const trimmed = value.trim();
+  if (trimmed.length === 0) {
+    return undefined;
+  }
+
+  try {
+    return JSON.parse(trimmed) as unknown;
+  } catch {
+    return undefined;
+  }
+}
+
+export function requireCliData(envelope: unknown) {
+  if (!isJsonObject(envelope)) {
+    throw new Error("Expected CLI response to be an object-shaped payload");
+  }
+  if (envelope.ok !== true) {
+    throw new Error("Expected CLI success envelope");
+  }
+  const data = envelope.data;
+  if (!isJsonObject(data)) {
+    throw new Error("Expected CLI data payload to be an object");
+  }
+  return data;
+}
+
+export function requireJsonObject(value: unknown) {
+  if (!isJsonObject(value)) {
+    throw new Error("Expected value to be a JSON object");
+  }
+  return value;
+}
+
+export function requireJsonArray(value: unknown) {
+  if (!Array.isArray(value)) {
+    throw new Error("Expected value to be a JSON array");
+  }
+  return value;
+}
+
+export function requireString(value: unknown) {
+  if (typeof value !== "string") {
+    throw new Error("Expected value to be a string");
+  }
+  return value;
+}
+
+export function requireNumber(value: unknown) {
+  if (typeof value !== "number") {
+    throw new Error("Expected value to be a number");
+  }
+  return value;
+}
+
+function isJsonObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }

@@ -1,7 +1,7 @@
 {
   "name": "emergent-thinking",
-  "version": "0.0.0",
-  "description": "CLI-first project-local thinking ledger for multi-agent architecture work",
+  "version": "0.1.0",
+  "description": "CLI-first local attention engine for project-scoped AI reasoning",
   "type": "module",
   "packageManager": "pnpm@10.22.0",
   "author": "jixoai",
@@ -32,8 +32,20 @@
   ],
   "scripts": {
     "build": "tsdown src/index.ts src/cli.ts --format esm --dts --unbundle",
-    "dev": "tsx src/cli.ts",
+    "bench:inspect:micro": "deno -A ./scripts/run-inspect-micro-benchmark.ts",
+    "bench:inspect:summary": "deno -A ./scripts/summarize-inspect-micro-benchmark.ts",
+    "bench:subagents:claude": "deno -A ./scripts/run-claude-subagent-benchmarks.ts",
+    "bench:inspect:test": "cd evals/inspect_ai && uv sync --group dev && uv run pytest",
+    "bench:inspect:view": "cd evals/inspect_ai && uv run inspect view",
+    "bench:xiangqi:claude": "deno -A ./scripts/run-xiangqi-claude-benchmark.ts",
+    "bench:xiangqi:claude:emergent": "deno -A ./scripts/run-xiangqi-emergent-verify.ts",
+    "bench:xiangqi:claude:single-agent": "deno -A ./scripts/run-xiangqi-emergent-verify.ts --delegation-mode single-agent",
+    "bench:xiangqi:claude:subagents": "deno -A ./scripts/run-xiangqi-emergent-verify.ts --delegation-mode subagents",
+    "emergent-thinking": "deno -A ./src/cli.ts",
+    "dev": "deno -A ./src/cli.ts",
+    "inspect:sync": "cd evals/inspect_ai && uv sync",
     "prepack": "pnpm build",
+    "smoke:self": "deno -A ./scripts/run-self-smoke.ts",
     "test": "vitest run",
     "test:watch": "vitest",
     "ts": "tsc --noEmit"
@@ -43,7 +55,10 @@
     "agent",
     "skills",
     "architecture",
-    "thinking"
+    "thinking",
+    "search",
+    "game-tree",
+    "reasoning"
   ],
   "license": "MIT",
   "engines": {
@@ -59,7 +74,6 @@
     "prettier-plugin-organize-imports": "^4.3.0",
     "prettier-plugin-tailwindcss": "^0.7.1",
     "tsdown": "^0.15.6",
-    "tsx": "^4.20.5",
     "typescript": "^5.9.3",
     "vitest": "^3.2.4"
   }
