@@ -7,7 +7,7 @@ import { writeText } from "../runtime/output.js";
 
 import {
   formatAgentLabel,
-  isKnownCommandAgentId,
+  isManagedAgentId,
   resolveManagedAgents,
 } from "./agents.js";
 import {
@@ -25,13 +25,16 @@ import { buildSkillsAddInvocation, readLastSelectedAgents } from "./skills.js";
 import { readSetupState, writeSetupState } from "./state.js";
 import {
   getManagedCommandMarker,
+  getManagedPromptFileMarker,
   renderGlobalPromptBlock,
   renderManagedCommand,
+  renderManagedPromptFile,
 } from "./templates.js";
 import { resolveHomeDirectory } from "./home.js";
 import {
   DEFAULT_PACKAGE_SPEC,
-  type KnownCommandAgentId,
+  type ManagedAgent,
+  type ManagedAgentId,
   type SetupIo,
   type SetupMode,
 } from "./types.js";
@@ -168,7 +171,7 @@ async function resolveSelectedAgents(
 function resolveSelectedPromptAgents(
   mode: SetupMode,
   explicitPromptAgents: readonly string[] | undefined,
-  statePromptAgents: readonly KnownCommandAgentId[] | undefined,
+  statePromptAgents: readonly ManagedAgentId[] | undefined,
   selectedAgents: readonly string[],
 ) {
   if (explicitPromptAgents !== undefined) {
@@ -181,8 +184,17 @@ function resolveSelectedPromptAgents(
         `Prompt agents must be a subset of installed agents: ${invalidAgents.join(", ")}`,
       );
     }
+    const unmanagedAgents = explicitPromptAgents.filter(
+      (agentId) => !isManagedAgentId(agentId),
+    );
+    if (unmanagedAgents.length > 0) {
+      throw new CliError(
+        "INVALID_PROMPT_AGENTS",
+        `Prompt injection is not managed for these agents: ${unmanagedAgents.join(", ")}`,
+      );
+    }
     return explicitPromptAgents.filter(
-      (agentId): agentId is KnownCommandAgentId => isKnownCommandAgentId(agentId),
+      (agentId): agentId is ManagedAgentId => isManagedAgentId(agentId),
     );
   }
 
@@ -196,18 +208,22 @@ function resolveSelectedPromptAgents(
 async function writeManagedCommandFiles(
   managedAgents: ReturnType<typeof resolveManagedAgents>,
 ) {
-  const commandAgents: KnownCommandAgentId[] = [];
+  const commandAgents: ManagedAgentId[] = [];
 
   for (const agent of managedAgents) {
-    const nextContent = renderManagedCommand(agent.id);
+    if (agent.commandTarget === undefined) {
+      continue;
+    }
+
+    const nextContent = renderManagedCommand(agent.id, agent.commandTarget.kind);
     const marker = getManagedCommandMarker();
 
     try {
-      const existing = await readFile(agent.commandFilePath, "utf8");
+      const existing = await readFile(agent.commandTarget.path, "utf8");
       if (!existing.includes(marker)) {
         throw new CliError(
           "COMMAND_CONFLICT",
-          `Refusing to overwrite unmanaged command file at ${agent.commandFilePath}`,
+          `Refusing to overwrite unmanaged command file at ${agent.commandTarget.path}`,
         );
       }
     } catch (error) {
@@ -222,8 +238,8 @@ async function writeManagedCommandFiles(
       }
     }
 
-    await mkdir(dirname(agent.commandFilePath), { recursive: true });
-    await writeFile(agent.commandFilePath, nextContent, "utf8");
+    await mkdir(dirname(agent.commandTarget.path), { recursive: true });
+    await writeFile(agent.commandTarget.path, nextContent, "utf8");
     commandAgents.push(agent.id);
   }
 
@@ -234,15 +250,27 @@ async function maybeWriteManagedPromptBlocks(
   mode: SetupMode,
   managedAgents: ReturnType<typeof resolveManagedAgents>,
   io: SetupIo,
-  requestedPromptAgents: readonly KnownCommandAgentId[] | undefined,
+  requestedPromptAgents: readonly ManagedAgentId[] | undefined,
 ) {
-  const candidates = managedAgents.filter((agent) => agent.globalPromptPath.length > 0);
+  const candidates = managedAgents.filter(
+    (agent): agent is ManagedAgent & { promptTarget: NonNullable<ManagedAgent["promptTarget"]> } =>
+      agent.promptTarget !== undefined,
+  );
   if (candidates.length === 0) {
     return [];
   }
 
-  let targetAgents: KnownCommandAgentId[] = [];
+  let targetAgents: ManagedAgentId[] = [];
   if (requestedPromptAgents !== undefined) {
+    const unsupportedAgents = requestedPromptAgents.filter(
+      (agentId) => !candidates.some((candidate) => candidate.id === agentId),
+    );
+    if (unsupportedAgents.length > 0) {
+      throw new CliError(
+        "INVALID_PROMPT_AGENTS",
+        `Prompt injection is not supported for the current scope: ${unsupportedAgents.join(", ")}`,
+      );
+    }
     targetAgents = candidates
       .filter((agent) => requestedPromptAgents.includes(agent.id))
       .map((agent) => agent.id);
@@ -254,39 +282,70 @@ async function maybeWriteManagedPromptBlocks(
     const labels = candidates.map((agent) => formatAgentLabel(agent.id)).join(", ");
     const confirmed = await promptYesNo(
       io,
-      `Inject the global <emergent-thinking> prompt wrapper into: ${labels}?`,
+      `Inject the managed <emergent-thinking> prompt wrapper into: ${labels}?`,
     );
     targetAgents = confirmed ? candidates.map((agent) => agent.id) : [];
   }
 
   const block = renderGlobalPromptBlock();
+  const promptFileMarker = getManagedPromptFileMarker();
   for (const agent of candidates) {
     if (!targetAgents.includes(agent.id)) {
       continue;
     }
-    const existing = await readOptionalText(agent.globalPromptPath);
-    const nextContent = upsertManagedPromptBlock(existing, block);
-    await mkdir(dirname(agent.globalPromptPath), { recursive: true });
-    await writeFile(agent.globalPromptPath, nextContent, "utf8");
+
+    if (agent.promptTarget.kind === "append-block") {
+      const existing = await readOptionalText(agent.promptTarget.path);
+      const nextContent = upsertManagedPromptBlock(existing, block);
+      await mkdir(dirname(agent.promptTarget.path), { recursive: true });
+      await writeFile(agent.promptTarget.path, nextContent, "utf8");
+      continue;
+    }
+
+    const nextContent = renderManagedPromptFile(agent.promptTarget.kind);
+    try {
+      const existing = await readFile(agent.promptTarget.path, "utf8");
+      if (!existing.includes(promptFileMarker)) {
+        throw new CliError(
+          "PROMPT_CONFLICT",
+          `Refusing to overwrite unmanaged prompt file at ${agent.promptTarget.path}`,
+        );
+      }
+    } catch (error) {
+      if (error instanceof CliError) {
+        throw error;
+      }
+      if ((error as NodeJS.ErrnoException).code !== "ENOENT") {
+        throw error;
+      }
+    }
+
+    await mkdir(dirname(agent.promptTarget.path), { recursive: true });
+    await writeFile(agent.promptTarget.path, nextContent, "utf8");
   }
 
   return targetAgents;
 }
 
 async function resolvePromptAgentsForUpgrade(
-  candidates: ReturnType<typeof resolveManagedAgents>,
-  previousPromptAgents: readonly KnownCommandAgentId[] | undefined,
+  candidates: Array<ManagedAgent & { promptTarget: NonNullable<ManagedAgent["promptTarget"]> }>,
+  previousPromptAgents: readonly ManagedAgentId[] | undefined,
 ) {
   const requested = new Set(previousPromptAgents ?? []);
-  const refreshedAgents: KnownCommandAgentId[] = [];
+  const refreshedAgents: ManagedAgentId[] = [];
+  const promptFileMarker = getManagedPromptFileMarker();
 
   for (const agent of candidates) {
     if (requested.has(agent.id)) {
       refreshedAgents.push(agent.id);
       continue;
     }
-    const existing = await readOptionalText(agent.globalPromptPath);
-    if (hasManagedPromptBlock(existing)) {
+    const existing = await readOptionalText(agent.promptTarget.path);
+    if (
+      agent.promptTarget.kind === "append-block"
+        ? hasManagedPromptBlock(existing)
+        : existing.includes(promptFileMarker)
+    ) {
       refreshedAgents.push(agent.id);
     }
   }
@@ -313,7 +372,7 @@ async function writeSummary(
   io: SetupIo,
   mode: SetupMode,
   managedAgents: ReturnType<typeof resolveManagedAgents>,
-  promptAgents: readonly KnownCommandAgentId[],
+  promptAgents: readonly ManagedAgentId[],
   selectedAgents: readonly string[],
   resolvedCommand: string,
 ) {
@@ -323,29 +382,61 @@ async function writeSummary(
     `- Selected agents: ${selectedAgents.length === 0 ? "none" : selectedAgents.map((agentId) => formatAgentLabel(agentId)).join(", ")}`,
   ];
 
-  if (managedAgents.length === 0) {
-    lines.push("- Slash-command injection: no supported agent targets selected");
+  const commandTargets = managedAgents.filter(
+    (agent): agent is ManagedAgent & { commandTarget: NonNullable<ManagedAgent["commandTarget"]> } =>
+      agent.commandTarget !== undefined,
+  );
+  const unmanagedSelectedAgents = selectedAgents.filter(
+    (agentId) => !managedAgents.some((managedAgent) => managedAgent.id === agentId),
+  );
+  const unsupportedCommandAgents = managedAgents.filter(
+    (agent) => agent.commandTarget === undefined,
+  );
+  if (commandTargets.length === 0) {
+    lines.push("- Agent entrypoint injection: no supported targets selected for this scope");
   } else {
-    lines.push("- Slash-command injection:");
-    for (const agent of managedAgents) {
+    lines.push("- Agent entrypoint injection:");
+    for (const agent of commandTargets) {
       lines.push(
-        `  ${agent.label}: ${shortenPath(io.cwd, agent.commandFilePath, io.env)}`,
+        `  ${agent.label}: ${shortenPath(io.cwd, agent.commandTarget.path, io.env)}`,
       );
     }
   }
+  if (unsupportedCommandAgents.length > 0 || unmanagedSelectedAgents.length > 0) {
+    const unsupportedLabels = [
+      ...unsupportedCommandAgents.map((agent) => agent.label),
+      ...unmanagedSelectedAgents.map((agentId) => formatAgentLabel(agentId)),
+    ];
+    lines.push(
+      `- Agents without managed entrypoints in this scope: ${unsupportedLabels.join(", ")}`,
+    );
+  }
 
   if (promptAgents.length === 0) {
-    lines.push("- Global prompt injection: skipped");
+    lines.push("- Managed prompt injection: skipped");
   } else {
-    lines.push("- Global prompt injection:");
+    lines.push("- Managed prompt injection:");
     for (const agent of managedAgents) {
       if (!promptAgents.includes(agent.id)) {
         continue;
       }
+      if (agent.promptTarget === undefined) {
+        continue;
+      }
       lines.push(
-        `  ${agent.label}: ${shortenPath(io.cwd, agent.globalPromptPath, io.env)}`,
+        `  ${agent.label}: ${shortenPath(io.cwd, agent.promptTarget.path, io.env)}`,
       );
     }
+  }
+  const unsupportedPromptAgents = managedAgents.filter((agent) => agent.promptTarget === undefined);
+  if (unsupportedPromptAgents.length > 0 || unmanagedSelectedAgents.length > 0) {
+    const unsupportedLabels = [
+      ...unsupportedPromptAgents.map((agent) => agent.label),
+      ...unmanagedSelectedAgents.map((agentId) => formatAgentLabel(agentId)),
+    ];
+    lines.push(
+      `- Agents without managed prompts in this scope: ${unsupportedLabels.join(", ")}`,
+    );
   }
 
   lines.push(`- Re-run command: ${resolvedCommand}`);
@@ -376,7 +467,7 @@ function buildResolvedCommand(
     source: string;
   },
   selectedAgents: readonly string[],
-  promptAgents: readonly KnownCommandAgentId[],
+  promptAgents: readonly ManagedAgentId[],
 ) {
   const args = ["emergent-thinking", mode];
 

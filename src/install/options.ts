@@ -50,7 +50,7 @@ Options:
   -a, --agent <name>    Repeat to target specific agents
   --agents <csv>        Comma-separated form of --agent
   --agents-system-prompt <csv|none>
-                        Comma-separated global prompt targets
+                        Comma-separated managed prompt targets
   -r, --runner <name>   auto | npx | bunx | pnpx
   -g, --global          Install skills globally (default)
   --project             Install skills into the current project

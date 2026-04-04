@@ -8,6 +8,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 const externalCalls = vi.hoisted(() => ({
   interactive: [] as Array<{ args: string[]; command: string }>,
   passthrough: [] as Array<{ args: string[]; command: string }>,
+  promptMessages: [] as string[],
+  promptResult: true,
   quiet: [] as Array<{ args: string[]; command: string }>,
 }));
 
@@ -36,6 +38,10 @@ vi.mock("../../src/install/external.js", async () => {
         command: invocation.command,
       });
     }),
+    promptYesNo: vi.fn(async (_io, message: string) => {
+      externalCalls.promptMessages.push(message);
+      return externalCalls.promptResult;
+    }),
   };
 });
 
@@ -47,12 +53,23 @@ describe("installer orchestration", () => {
   afterEach(async () => {
     externalCalls.interactive.length = 0;
     externalCalls.passthrough.length = 0;
+    externalCalls.promptMessages.length = 0;
+    externalCalls.promptResult = true;
     externalCalls.quiet.length = 0;
 
     await Promise.all(
       cleanupPaths.splice(0).map((path) => rm(path, { force: true, recursive: true })),
     );
   });
+
+  function createInteractiveStream() {
+    const stream = new PassThrough();
+    Object.defineProperty(stream, "isTTY", {
+      configurable: true,
+      value: true,
+    });
+    return stream;
+  }
 
   it("performs install with mocked external runners and writes managed files", async () => {
     const tempRoot = await mkdtemp(join(tmpdir(), "emergent-thinking-install-"));
@@ -148,6 +165,74 @@ describe("installer orchestration", () => {
       promptAgents: ["codex"],
       scope: "global",
     });
+  });
+
+  it("prompts for managed prompt injection during interactive installs", async () => {
+    const tempRoot = await mkdtemp(join(tmpdir(), "emergent-thinking-install-interactive-"));
+    cleanupPaths.push(tempRoot);
+
+    const homeDir = join(tempRoot, "home");
+    const stateHome = join(homeDir, ".state");
+    await mkdir(join(homeDir, ".agents"), { recursive: true });
+
+    const stdin = createInteractiveStream();
+    stdin.end();
+    const stdout = createInteractiveStream();
+    const stderr = createInteractiveStream();
+    const stdoutChunks: Buffer[] = [];
+    stdout.on("data", (chunk) => stdoutChunks.push(Buffer.from(chunk)));
+
+    const exitCode = await runCli(
+      ["install", "--agents=codex,claude-code,gemini-cli", "--runner=npx"],
+      {
+        cwd: tempRoot,
+        env: {
+          ...process.env,
+          HOME: homeDir,
+          NODE_NO_WARNINGS: "1",
+          XDG_STATE_HOME: stateHome,
+          npm_execpath: "/usr/bin/npm",
+          npm_config_user_agent: "npm/11.6.1 node/v24.0.0",
+        },
+        stdin,
+        stderr,
+        stdout,
+      },
+    );
+
+    stdout.end();
+    stderr.end();
+
+    expect(exitCode).toBe(0);
+    expect(externalCalls.interactive).toEqual([
+      {
+        args: [
+          "skills",
+          "add",
+          "jixoai/emergent-thinking",
+          "--skill",
+          "emergent-thinking",
+          "-g",
+          "-a",
+          "codex",
+          "-a",
+          "claude-code",
+          "-a",
+          "gemini-cli",
+        ],
+        command: "npx",
+      },
+    ]);
+    expect(externalCalls.promptMessages).toEqual([
+      "Inject the managed <emergent-thinking> prompt wrapper into: Codex, Claude Code, Gemini CLI?",
+    ]);
+
+    const summary = Buffer.concat(stdoutChunks).toString("utf8");
+    expect(summary).toContain("Managed prompt injection:");
+    expect(summary).toContain("Codex: ~/.codex/AGENTS.md");
+    expect(summary).toContain("Claude Code: ~/.claude/CLAUDE.md");
+    expect(summary).toContain("Gemini CLI: ~/.gemini/GEMINI.md");
+    expect(summary).toContain("--agents-system-prompt=codex,claude-code,gemini-cli");
   });
 
   it("performs upgrade from stored state and refreshes managed prompt files", async () => {

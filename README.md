@@ -61,8 +61,8 @@ What `emergent-thinking install` does:
 
 1. installs the bundled `emergent-thinking` skill through `skills add`
 2. installs or upgrades `emergent-thinking@latest` globally
-3. injects a slash-command style entrypoint for supported agents
-4. optionally injects a global `<emergent-thinking>...</emergent-thinking>` system-prompt block
+3. injects a reusable agent entrypoint for agents that expose file-based commands or prompt files
+4. optionally injects a managed `<emergent-thinking>...</emergent-thinking>` prompt wrapper for agents that expose file-based instruction files
 
 The install command is low-frequency and meant to end in a fully reproducible command. A typical resolved command looks like:
 
@@ -76,7 +76,7 @@ Useful install flags:
 # Explicit target agents
 npx emergent-thinking install --agents=codex,claude-code
 
-# Skip global prompt injection
+# Skip managed prompt injection
 npx emergent-thinking install --agents=codex,claude-code --agents-system-prompt=none -y
 
 # Project-local skill install, but still global CLI install
@@ -104,10 +104,33 @@ or:
 npx emergent-thinking --version
 ```
 
-Supported slash-command injection targets today:
+Managed entrypoint targets today:
 
-- `codex` via `~/.codex/prompts/emergent-thinking.md` or project-local `.codex/prompts/emergent-thinking.md`
-- `claude-code` via `~/.claude/commands/emergent-thinking.md` or project-local `.claude/commands/emergent-thinking.md`
+- `claude-code`: global `~/.claude/commands/emergent-thinking.md`, project `.claude/commands/emergent-thinking.md`
+- `codex`: global `~/.codex/prompts/emergent-thinking.md`, project `.codex/prompts/emergent-thinking.md`
+- `cline`: global `~/Documents/Cline/Workflows/emergent-thinking.md`, project `.clinerules/workflows/emergent-thinking.md`
+- `gemini-cli`: global `~/.gemini/commands/emergent-thinking.toml`, project `.gemini/commands/emergent-thinking.toml`
+- `opencode`: global `~/.config/opencode/commands/emergent-thinking.md`, project `.opencode/commands/emergent-thinking.md`
+- `qoder`: global `~/.qoder/commands/emergent-thinking.md`, project `.qoder/commands/emergent-thinking.md`
+- `cursor`: project only via `.cursor/commands/emergent-thinking.md`
+- `github-copilot`: project only via `.github/prompts/emergent-thinking.prompt.md`
+
+Managed prompt targets today:
+
+- `amp`: global `~/.config/amp/AGENTS.md`, project `AGENTS.md`
+- `claude-code`: global `~/.claude/CLAUDE.md`, project `CLAUDE.md`
+- `codex`: global `~/.codex/AGENTS.md`, project `AGENTS.md`
+- `cline`: global `~/Documents/Cline/Rules/emergent-thinking.md`, project `.clinerules/emergent-thinking.md`
+- `firebender`: global `~/.firebender/rules/emergent-thinking.mdc`, project `.firebender/rules/emergent-thinking.mdc`
+- `gemini-cli`: global `~/.gemini/GEMINI.md`, project `GEMINI.md`
+- `qoder`: global `~/.qoder/AGENTS.md`, project `AGENTS.md`
+- `cursor`: project only via `.cursor/rules/emergent-thinking.mdc`
+- `github-copilot`: project only via `.github/copilot-instructions.md`
+- `kimi-cli`: project only via `AGENTS.md`
+- `opencode`: project only via `AGENTS.md`
+- `warp`: project only via `AGENTS.md`
+
+If an agent is selected in `skills add` but does not have a managed entrypoint or prompt target for the current scope, the install summary will say so explicitly instead of pretending it was configured.
 
 ## How It Works
 
