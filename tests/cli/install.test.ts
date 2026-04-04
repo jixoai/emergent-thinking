@@ -1,6 +1,12 @@
+import { PassThrough } from "node:stream";
+
 import { describe, expect, it } from "vitest";
 
-import { buildGlobalPackageInvocation, resolveExternalRunner } from "../../src/install/external.js";
+import {
+  buildGlobalPackageInvocation,
+  resolveExternalRunner,
+  shouldInheritInteractiveStdio,
+} from "../../src/install/external.js";
 import { parseSetupArgs } from "../../src/install/options.js";
 import { buildSkillsAddInvocation } from "../../src/install/skills.js";
 
@@ -113,5 +119,28 @@ describe("setup command invocations", () => {
       args: ["add", "-g", "--silent", "emergent-thinking@latest"],
       command: "bun",
     });
+  });
+
+  it("inherits stdio only for the real interactive terminal trio", () => {
+    expect(
+      shouldInheritInteractiveStdio({
+        cwd: "/tmp/demo",
+        env: process.env,
+        stderr: process.stderr,
+        stdin: process.stdin,
+        stdout: process.stdout,
+      }),
+    ).toBe(process.stdin.isTTY === true && process.stdout.isTTY === true && process.stderr.isTTY === true);
+
+    const redirectedStdout = new PassThrough();
+    expect(
+      shouldInheritInteractiveStdio({
+        cwd: "/tmp/demo",
+        env: process.env,
+        stderr: process.stderr,
+        stdin: process.stdin,
+        stdout: redirectedStdout,
+      }),
+    ).toBe(false);
   });
 });

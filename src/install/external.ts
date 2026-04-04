@@ -100,6 +100,17 @@ export async function promptYesNo(io: SetupIo, message: string) {
 }
 
 export async function runInteractiveInvocation(invocation: ExternalInvocation, io: SetupIo) {
+  if (shouldInheritInteractiveStdio(io)) {
+    const code = await runInheritedInvocation(invocation, io);
+    if (code !== 0) {
+      throw new CliError(
+        "INSTALL_FAILED",
+        `${invocation.command} exited with code ${String(code)}`,
+      );
+    }
+    return;
+  }
+
   const code = await runInvocation(invocation, io, "passthrough", {
     forwardStdin: true,
   });
@@ -109,6 +120,17 @@ export async function runInteractiveInvocation(invocation: ExternalInvocation, i
       `${invocation.command} exited with code ${String(code)}`,
     );
   }
+}
+
+export function shouldInheritInteractiveStdio(io: SetupIo) {
+  return (
+    io.stdin === process.stdin &&
+    io.stdout === process.stdout &&
+    io.stderr === process.stderr &&
+    isInteractiveTerminal(io.stdin) &&
+    isInteractiveTerminal(io.stdout) &&
+    isInteractiveTerminal(io.stderr)
+  );
 }
 
 async function runInvocation(
@@ -192,6 +214,36 @@ async function runInvocation(
     });
     child.stderr.on("data", (chunk) => {
       stderrChunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(String(chunk)));
+    });
+  });
+}
+
+async function runInheritedInvocation(invocation: ExternalInvocation, io: SetupIo) {
+  return await new Promise<number>((resolve, reject) => {
+    const child = spawn(invocation.command, invocation.args, {
+      cwd: io.cwd,
+      env: io.env,
+      stdio: "inherit",
+    });
+
+    child.on("error", (error) => {
+      reject(
+        new CliError(
+          "INSTALL_FAILED",
+          `Failed to start ${invocation.command}: ${error.message}`,
+        ),
+      );
+    });
+
+    child.on("close", (code, signal) => {
+      if (signal !== null) {
+        reject(
+          new CliError("INSTALL_FAILED", `${invocation.command} exited with signal ${signal}`),
+        );
+        return;
+      }
+
+      resolve(code ?? 1);
     });
   });
 }
