@@ -44,7 +44,7 @@ Install the CLI into your project:
 pnpm add -D emergent-thinking
 ```
 
-Install the default skill directly:
+Install the default skill and CLI orchestration directly:
 
 ```bash
 npx emergent-thinking install
@@ -57,12 +57,36 @@ bunx emergent-thinking install
 pnpx emergent-thinking install
 ```
 
-By default this installs the bundled `emergent-thinking` skill globally for:
+What `emergent-thinking install` does:
 
-- `codex`
-- `claude-code`
+1. installs the bundled `emergent-thinking` skill through `skills add`
+2. installs or upgrades `emergent-thinking@latest` globally
+3. injects a slash-command style entrypoint for supported agents
+4. optionally injects a global `<emergent-thinking>...</emergent-thinking>` system-prompt block
 
-If you want to install through `skills` manually:
+The install command is low-frequency and meant to end in a fully reproducible command. A typical resolved command looks like:
+
+```bash
+emergent-thinking install --source=jixoai/emergent-thinking --skill=emergent-thinking --global --agents=codex,claude-code --agents-system-prompt=codex
+```
+
+Useful install flags:
+
+```bash
+# Explicit target agents
+npx emergent-thinking install --agents=codex,claude-code
+
+# Skip global prompt injection
+npx emergent-thinking install --agents=codex,claude-code --agents-system-prompt=none -y
+
+# Project-local skill install, but still global CLI install
+npx emergent-thinking install --project --agents=codex
+
+# Silent upgrade using the recorded install state
+npx emergent-thinking upgrade
+```
+
+If you want to install through `skills` manually, the equivalent first step is:
 
 ```bash
 npx skills add jixoai/emergent-thinking --skill emergent-thinking -g -a codex -a claude-code -y
@@ -79,6 +103,11 @@ or:
 ```bash
 npx emergent-thinking --version
 ```
+
+Supported slash-command injection targets today:
+
+- `codex` via `~/.codex/prompts/emergent-thinking.md` or project-local `.codex/prompts/emergent-thinking.md`
+- `claude-code` via `~/.claude/commands/emergent-thinking.md` or project-local `.claude/commands/emergent-thinking.md`
 
 ## How It Works
 
@@ -198,6 +227,7 @@ If you are using this manually, the practical rules are:
 
 ```bash
 emergent-thinking install
+emergent-thinking upgrade
 emergent-thinking context show
 emergent-thinking board create/show/judge/list
 emergent-thinking atom upsert/list/show

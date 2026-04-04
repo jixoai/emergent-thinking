@@ -32,7 +32,7 @@
     "README.md"
   ],
   "scripts": {
-    "build": "tsdown src/index.ts src/cli.ts --format esm --dts --unbundle",
+    "build": "tsdown",
     "bench:inspect:micro": "deno -A ./scripts/run-inspect-micro-benchmark.ts",
     "bench:inspect:summary": "deno -A ./scripts/summarize-inspect-micro-benchmark.ts",
     "bench:subagents:claude": "deno -A ./scripts/run-claude-subagent-benchmarks.ts",

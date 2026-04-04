@@ -1,6 +1,5 @@
 import { Readable, type Writable } from "node:stream";
 
-import { INSTALL_HELP_TEXT, runInstallCommand } from "./install.js";
 import { parseCliArgs, describeCliProtocol, type CliRequest, type CommandRequest } from "./protocol.js";
 import { handleAtomList, handleAtomShow, handleAtomUpsert } from "../commands/atom-command.js";
 import {
@@ -49,7 +48,8 @@ Global options:
   --version      Show version
 
 Install:
-${INSTALL_HELP_TEXT}`;
+  emergent-thinking install [options]
+  emergent-thinking upgrade [options]`;
 
 type RunCliOptions = {
   cwd: string;
@@ -67,7 +67,12 @@ type CommandResult = {
 export async function runCli(argv: string[], io: RunCliOptions) {
   try {
     if (argv[0] === "install") {
+      const { runInstallCommand } = await import("./install.js");
       return await runInstallCommand(argv.slice(1), io);
+    }
+    if (argv[0] === "upgrade") {
+      const { runUpgradeCommand } = await import("./install.js");
+      return await runUpgradeCommand(argv.slice(1), io);
     }
 
     const parsed = parseCliArgs(argv);

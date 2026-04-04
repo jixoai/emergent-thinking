@@ -1,17 +1,29 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  buildInstallInvocation,
-  parseInstallArgs,
-  resolveInstallRunner,
-} from "../../src/cli/install.js";
+import { buildGlobalPackageInvocation, resolveExternalRunner } from "../../src/install/external.js";
+import { parseSetupArgs } from "../../src/install/options.js";
+import { buildSkillsAddInvocation } from "../../src/install/skills.js";
 
-describe("install command", () => {
-  it("uses human-friendly defaults", () => {
-    const options = parseInstallArgs([]);
+describe("setup command options", () => {
+  it("keeps install interactive by default", () => {
+    const options = parseSetupArgs("install", []);
 
     expect(options).toMatchObject({
-      agents: ["codex", "claude-code"],
+      agents: undefined,
+      copy: false,
+      runner: "auto",
+      scope: "global",
+      skill: "emergent-thinking",
+      source: "jixoai/emergent-thinking",
+      yes: false,
+    });
+  });
+
+  it("keeps upgrade silent by default", () => {
+    const options = parseSetupArgs("upgrade", []);
+
+    expect(options).toMatchObject({
+      agents: undefined,
       copy: false,
       runner: "auto",
       scope: "global",
@@ -21,47 +33,54 @@ describe("install command", () => {
     });
   });
 
-  it("supports project installs and explicit runner overrides", () => {
-    const options = parseInstallArgs([
+  it("supports project installs and explicit agent overrides", () => {
+    const options = parseSetupArgs("install", [
       "--project",
       "--source",
       "./local-skill",
       "-s",
       "custom-skill",
-      "-a",
+      "--agents",
+      "codex,claude-code",
+      "--agents-system-prompt",
       "codex",
       "--copy",
       "-r",
       "bunx",
+      "-y",
     ]);
 
     expect(options).toMatchObject({
-      agents: ["codex"],
+      agents: ["codex", "claude-code"],
       copy: true,
       runner: "bunx",
       scope: "project",
       skill: "custom-skill",
       source: "./local-skill",
+      systemPromptAgents: ["codex"],
       yes: true,
     });
   });
+});
 
-  it("detects the launcher from the current package manager", () => {
+describe("setup command invocations", () => {
+  it("detects the external runner from the current package manager", () => {
     expect(
-      resolveInstallRunner({ npm_config_user_agent: "bun/1.2.0 npm/? node/v24.0.0" }),
+      resolveExternalRunner({ npm_config_user_agent: "bun/1.2.0 npm/? node/v24.0.0" }),
     ).toBe("bunx");
     expect(
-      resolveInstallRunner({ npm_config_user_agent: "pnpm/10.22.0 npm/? node/v24.0.0" }),
+      resolveExternalRunner({ npm_config_user_agent: "pnpm/10.22.0 npm/? node/v24.0.0" }),
     ).toBe("pnpx");
     expect(
-      resolveInstallRunner({ npm_config_user_agent: "npm/11.6.1 node/v24.0.0" }),
+      resolveExternalRunner({ npm_config_user_agent: "npm/11.6.1 node/v24.0.0" }),
     ).toBe("npx");
   });
 
-  it("builds the exact delegated skills add command", () => {
-    const invocation = buildInstallInvocation(parseInstallArgs([]), {
-      npm_config_user_agent: "pnpm/10.22.0 npm/? node/v24.0.0",
-    });
+  it("builds the delegated skills add command", () => {
+    const invocation = buildSkillsAddInvocation(
+      parseSetupArgs("install", ["-a", "codex", "-a", "claude-code", "-y"]),
+      { npm_config_user_agent: "pnpm/10.22.0 npm/? node/v24.0.0" },
+    );
 
     expect(invocation).toEqual({
       args: [
@@ -78,6 +97,21 @@ describe("install command", () => {
         "-y",
       ],
       command: "pnpx",
+    });
+  });
+
+  it("builds the global package upgrade command", () => {
+    expect(buildGlobalPackageInvocation("npm", "emergent-thinking@latest")).toEqual({
+      args: ["install", "-g", "--silent", "emergent-thinking@latest"],
+      command: "npm",
+    });
+    expect(buildGlobalPackageInvocation("pnpm", "emergent-thinking@latest")).toEqual({
+      args: ["add", "-g", "--silent", "emergent-thinking@latest"],
+      command: "pnpm",
+    });
+    expect(buildGlobalPackageInvocation("bun", "emergent-thinking@latest")).toEqual({
+      args: ["add", "-g", "--silent", "emergent-thinking@latest"],
+      command: "bun",
     });
   });
 });
