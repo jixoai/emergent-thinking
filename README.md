@@ -1,88 +1,203 @@
 # emergent-thinking
 
-`emergent-thinking` is a CLI-first, project-local attention engine for AI work.
+`emergent-thinking` is a project-local CLI and skill for AI coding work.
 
-It is not a global MCP memory service. It is a per-project board that forces the model to stop doing hidden mental arithmetic and start writing its reasoning down as explicit state.
+In plain language: it forces the model to stop trying to solve everything in its head, and instead write the work down on a small local "board" inside the current project.
 
-The default skill uses a baseline-first loop:
+This is useful when you want the agent to:
 
-- frame only enough to begin
-- write one bounded baseline
-- validate against reality early
-- create findings and proof debt from that reality
-- repair the earliest economical stage
+- break a problem into explicit pieces
+- choose one main path instead of doing random additive work
+- validate early
+- turn failures into tracked findings
+- repair in loops instead of rewriting blindly
 
-## Core Model
+It is intentionally not a global MCP memory service. The current project's `cwd` is the natural scope.
 
-- `board`: one project-local workspace
-- `atom`: a first-class fact or candidate
-  - `problem`
-  - `goal`
-  - `constraint`
-  - `path`
-  - `tool`
-  - `finding`
-  - `proof`
-- `cell`: one legal interaction between atoms
-  - `targets`
-  - `supports`
-  - `threatens`
-  - `proves`
-  - `uses`
-  - `merges`
-- `line`: the currently selected mainline path
-- `proof`: a concrete pass/fail validation move that changes threat debt
-- `position`: an immutable board snapshot after one move
+## Why It Exists
 
-The kernel is attention-first, not additive. It does not try to expand every possible pair. It keeps a sparse focus window around:
+Most agents fail in a predictable way:
 
-- the selected line
-- goals connected to that line
-- active threats touching that line
-- open proof debt around that line
+1. they form a rough guess
+2. they start coding too early
+3. they discover problems late
+4. they patch over the mess
 
-The board phase is reduced to:
+`emergent-thinking` changes that order.
 
-- `empty`
-- `framing`
-- `contested`
-- `ready`
-- `converged`
+It gives the agent a small local protocol:
 
-The search score is lexicographic:
+1. frame the board
+2. write one bounded baseline
+3. validate against reality
+4. record findings and proof debt
+5. repair the cheapest meaningful stage
+6. repeat until converged
 
-- `forcingThreats`
-- `proofDebt`
-- `lineDebt`
-- `entropy`
+So the goal is not "think more". The goal is "think with a board".
 
 ## Install
+
+Install the CLI into your project:
 
 ```bash
 pnpm add -D emergent-thinking
 ```
 
-## Quick Start
+Install the default skill directly:
+
+```bash
+npx emergent-thinking install
+```
+
+or:
+
+```bash
+bunx emergent-thinking install
+pnpx emergent-thinking install
+```
+
+By default this installs the bundled `emergent-thinking` skill globally for:
+
+- `codex`
+- `claude-code`
+
+If you want to install through `skills` manually:
+
+```bash
+npx skills add jixoai/emergent-thinking --skill emergent-thinking -g -a codex -a claude-code -y
+```
+
+After installation, you can run it with:
+
+```bash
+pnpm emergent-thinking --version
+```
+
+or:
+
+```bash
+npx emergent-thinking --version
+```
+
+## How It Works
+
+The CLI is stateless. There is no hidden `open` session.
+
+Every command tells the tool which board to operate on through `-s` or `--session-key`.
+
+Example:
 
 ```bash
 emergent-thinking board create -s codex/demo
+```
+
+Think of `codex/demo` as:
+
+- `codex`: who or what is using the board
+- `demo`: which task board inside this project
+
+That board is stored locally inside the repo. Different boards can run in parallel without pretending to be the same conversation.
+
+## The Main Idea
+
+The model works on a board made of a few simple concepts:
+
+- `board`: one task workspace in the current project
+- `atom`: one important thing
+  - example: a problem, goal, path, tool, finding, or proof
+- `cell`: a connection between atoms
+  - example: `targets`, `supports`, `threatens`, `uses`
+- `line`: the currently selected main path
+- `proof`: a real validation result, pass or fail
+
+In human terms:
+
+- atoms are the pieces
+- cells are the relations
+- the selected line is the current strategy
+- proof is reality pushing back
+
+## Quick Start
+
+This is the shortest realistic flow.
+
+1. Create a board.
+
+```bash
+emergent-thinking board create -s codex/demo
+```
+
+2. Write down the problem, goal, and one candidate path.
+
+```bash
 emergent-thinking atom upsert -s codex/demo -a problem/core -k problem :Current system is only a ledger.
 emergent-thinking atom upsert -s codex/demo -a goal/search -k goal :Turn it into a real board-search kernel.
 emergent-thinking atom upsert -s codex/demo -a path/mainline -k path :Build sparse attention search over immutable positions.
+```
+
+3. Connect them.
+
+```bash
 emergent-thinking cell upsert -s codex/demo -f problem/core -e targets -t goal/search
 emergent-thinking cell upsert -s codex/demo -f path/mainline -e supports -t goal/search
+```
+
+4. Add a tool choice.
+
+```bash
 emergent-thinking atom upsert -s codex/demo -a tool/sqlite -k tool :Use SQLite for concurrent local state.
 emergent-thinking cell upsert -s codex/demo -f path/mainline -e uses -t tool/sqlite
+```
+
+5. Select the main line and ask what is missing.
+
+```bash
 emergent-thinking line select -s codex/demo -a path/mainline
 emergent-thinking search show -s codex/demo -d 4
+```
+
+6. When something is validated, record proof.
+
+```bash
 emergent-thinking proof record -s codex/demo -t path/mainline -v pass :Validated by review and tests.
+```
+
+7. Judge the board and compact it for the next prompt.
+
+```bash
 emergent-thinking board judge -s codex/demo
 emergent-thinking compact -s codex/demo
 ```
 
+## What The Phases Mean
+
+The board moves through a small set of phases:
+
+- `empty`: nothing useful has been defined
+- `framing`: the board has some structure but no serious path yet
+- `contested`: there is a path, but active threats or missing proof still block it
+- `ready`: one line is coherent enough to execute
+- `converged`: the line is supported and the important proof debt is closed
+
+This is intentionally simple. The tool is trying to help the agent decide what to do next, not create a giant ontology.
+
+## Human-Friendly Rules
+
+If you are using this manually, the practical rules are:
+
+- do not jump from `board create` straight into coding
+- define at least one `problem` and one `goal`
+- pick one `path` instead of juggling many vague ideas
+- validate early
+- record failed validation as a `finding`
+- record successful validation as `proof`
+- use `compact` to feed the board back into the next prompt
+
 ## Commands
 
 ```bash
+emergent-thinking install
 emergent-thinking context show
 emergent-thinking board create/show/judge/list
 emergent-thinking atom upsert/list/show
@@ -94,54 +209,52 @@ emergent-thinking dict get/get-all/set/unset
 emergent-thinking compact
 ```
 
-All commands are stateless at the CLI layer:
+Notes:
 
-- always pass `-s` / `--session-key`
-- mutating commands default to `@tip`, but you can pass `-p @root` or a concrete position id
-- `board create` is strict and returns `BOARD_ALREADY_EXISTS` on repeat
+- pass `-s` or `--session-key` on every command
+- mutating commands use `@tip` by default
+- `board create` is strict and returns `BOARD_ALREADY_EXISTS` if repeated
 
 ## Input Modes
 
-The CLI is designed for both humans and models.
+The CLI supports both human-friendly flags and model-friendly JSON.
 
-- Flag mode:
+Flag mode:
 
 ```bash
 emergent-thinking atom upsert -s demo/x -p @tip -a path/mainline -k path :Describe the next line.
 ```
 
-- JSON object mode:
+JSON object mode:
 
 ```bash
 emergent-thinking '{"cmd":"atom.upsert","s":"demo/x","p":"@tip","a":"path/mainline","k":"path","b":":Describe the next line."}'
 ```
 
-- JSON array mode:
+JSON array mode:
 
 ```bash
 emergent-thinking '["atom","upsert","demo/x","@tip","path/mainline","path",":Describe the next line."]'
 ```
 
-- JSON sequence mode:
+JSON sequence mode:
 
 ```bash
 emergent-thinking '[["atom","upsert","demo/x","@tip","goal/main","goal",":Reach the target."],["atom","upsert","demo/x","@tip","tool/sqlite","tool",":Use sqlite."],["cell","upsert","demo/x","@tip",null,"path/mainline","uses","tool/sqlite"]]'
 ```
 
-Sequence mode applies each request in order and returns the final result plus a `count`.
-Batch requests must keep `atom.upsert` and `proof.record` content inline via `:`, `file:`, or `http(s):`; stdin is reserved for single-command mode.
-
-Content specs:
+Content bodies accept:
 
 - `:literal text`
 - `file:./note.md`
 - `http://...`
 - `https://...`
-- bare string fallback is treated as literal text
 
-## Output Contract
+If no protocol is detected, the value is treated as literal text.
 
-Structured commands return:
+## Output Format
+
+Successful structured commands return:
 
 ```json
 {
@@ -162,98 +275,79 @@ Failures return:
 }
 ```
 
-`compact` defaults to plain text unless `--json` is requested.
+`compact` returns plain text by default. Use `--json` if you need structured output.
 
-## Board Discipline
+## Dict Aliases
 
-- Do not jump from `board create` straight to coding.
-- Use atoms to frame the board before implementation.
-- Use `line select` to commit a mainline.
-- For non-trivial work, create one `*.baseline.*` artifact before treating the draft as real.
-- Use that baseline to expose pressure early instead of trying to imagine the whole system correctly in one pass.
-- Treat `proof record` as a real move, not as a note.
-- If validation reveals defects, create `finding` atoms and let them threaten the affected line or goal.
-- A passing proof can automatically neutralize matching finding threats on the same target.
+Each board has a small local alias dictionary to save tokens in prompts and artifacts.
 
-## Dict
-
-Each board carries a local alias dictionary. Built-ins include:
+Built-ins:
 
 - `$BOARD`
 - `$META`
 - `$STORE`
 - `$ARTIFACTS`
 
-This is mainly for token savings in downstream prompts and compact artifacts.
+Use:
+
+```bash
+emergent-thinking dict get-all -s codex/demo
+```
+
+## Where Data Lives
+
+Board state is local to the current project.
+
+In normal git repos, the tool stores data under:
+
+```text
+.git/.emergent-thinking/
+```
+
+That means:
+
+- the state is project-scoped
+- different projects do not share hidden memory
+- multiple boards can exist in the same repo
 
 ## Skills
 
-This repository includes an installable skill:
+The packaged skill teaches the agent to use the board as a working loop instead of a one-shot prompt.
+
+Install it with:
 
 ```bash
-npx skills add jixoai/emergent-thinking -a codex -a claude-code
+npx emergent-thinking install
 ```
 
 ## Release Flow
 
-Release management is handled with Changesets plus npm trusted publishing.
+This repo uses Changesets and npm trusted publishing.
 
-- `pnpm changeset`: record a user-visible change
-- `pnpm version-packages`: apply pending changesets to `package.json` and `CHANGELOG.md`
-- `pnpm release`: publish any unpublished version already present on `main`
+Local commands:
 
-Operationally:
+- `pnpm changeset`
+- `pnpm version-packages`
+- `pnpm release`
 
-- normal feature PRs should include a `.changeset/*.md` file when they affect users
-- the `Release` workflow opens or updates a release PR on `main`
-- merging that PR commits the version bump and changelog
-- the next `main` run publishes to npm through trusted publishing
+Expected workflow:
 
-## Inspect AI Micro-Benchmarks
+1. add a changeset for user-visible changes
+2. merge to `main`
+3. let GitHub Actions version and publish
 
-For fast protocol iteration, this repository also includes an `inspect-ai` harness in [evals/inspect_ai](/Users/kzf/Dev/GitHub/jixoai-labs/emergent-thinking/evals/inspect_ai/README.md).
+## Benchmarks And Evaluation
 
-The canonical move-order and structure-sweep rules live in [board-protocol-rules.md](/Users/kzf/Dev/GitHub/jixoai-labs/emergent-thinking/references/board-protocol-rules.md).
+Protocol micro-benchmarks live in [`evals/inspect_ai`](./evals/inspect_ai/README.md).
 
-Install the Python eval environment with:
-
-```bash
-pnpm inspect:sync
-```
-
-Run the shared micro-benchmark suite with:
-
-```bash
-pnpm bench:inspect:micro -- --model <provider/model>
-```
-
-This suite compares `baseline`, `sequential`, `emergent`, and `emergent_compact` on the same protocol-level dataset, using repeated epochs to measure hit rate rather than relying on a single run.
-
-If you want to reuse your local agent provider configuration directly:
-
-```bash
-pnpm bench:inspect:micro
-pnpm bench:inspect:micro -- --from claude
-```
-
-Run the local harness self-check with:
-
-```bash
-pnpm bench:inspect:test
-```
-
-Summarize the latest benchmark logs across providers with:
-
-```bash
-pnpm bench:inspect:summary
-```
-
-The summary includes per-variant token totals plus a Pareto-style comparison for `emergent_compact` versus the current `emergent` gold prompt.
-
-## End-To-End Benchmarks
+Reference rules live in [`references/board-protocol-rules.md`](./references/board-protocol-rules.md).
 
 Longer end-to-end runners live under `benchmarks/` and `scripts/`.
 
+Useful commands:
+
+- `pnpm bench:inspect:micro`
+- `pnpm bench:inspect:summary`
 - `pnpm bench:xiangqi:claude`
 - `pnpm bench:xiangqi:claude:emergent`
 - `pnpm bench:subagents:claude`

@@ -1,5 +1,6 @@
 import { Readable, type Writable } from "node:stream";
 
+import { INSTALL_HELP_TEXT, runInstallCommand } from "./install.js";
 import { parseCliArgs, describeCliProtocol, type CliRequest, type CommandRequest } from "./protocol.js";
 import { handleAtomList, handleAtomShow, handleAtomUpsert } from "../commands/atom-command.js";
 import {
@@ -26,6 +27,7 @@ import { writeJson, writeText } from "../runtime/output.js";
 import { getPackageVersion } from "../runtime/package-version.js";
 
 const HELP_TEXT = `Usage:
+  emergent-thinking install
   emergent-thinking board create -s demo/x
   emergent-thinking atom upsert -s demo/x -p @tip -a problem/core -k problem :Define the core problem
   emergent-thinking cell upsert -s demo/x -p @tip -f problem/core -e targets -t goal/main
@@ -44,7 +46,10 @@ Global options:
   --json         Force JSON output when a command defaults to text
   --pretty       Pretty-print JSON output
   --help         Show help
-  --version      Show version`;
+  --version      Show version
+
+Install:
+${INSTALL_HELP_TEXT}`;
 
 type RunCliOptions = {
   cwd: string;
@@ -61,6 +66,10 @@ type CommandResult = {
 
 export async function runCli(argv: string[], io: RunCliOptions) {
   try {
+    if (argv[0] === "install") {
+      return await runInstallCommand(argv.slice(1), io);
+    }
+
     const parsed = parseCliArgs(argv);
     if (parsed.version) {
       await writeJson(io.stdout, { ok: true, data: { version: await getPackageVersion() } }, {

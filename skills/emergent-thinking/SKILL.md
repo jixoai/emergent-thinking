@@ -1,3 +1,4 @@
+---
 name: emergent-thinking
 description: Use the emergent-thinking CLI as a baseline-first local attention board. Write one bounded baseline first, then let external validation drive the next move.
 ---
