@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.1
+
+### Patch Changes
+
+- 759b3f4: Fix interactive installer TTY passthrough so `emergent-thinking install` preserves key handling and ANSI colors when delegating to `skills add`.
+
 ## 0.2.0
 
 ### Minor Changes
