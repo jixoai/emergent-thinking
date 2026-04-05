@@ -11,10 +11,10 @@ This document covers contribution work that should not live in the main README:
 This repository has three main layers:
 
 1. philosophy and protocol:
-   - [references/board-protocol-rules.md](./references/board-protocol-rules.md)
+   - [skills/emergent-thinking/references/board-protocol-rules.md](./skills/emergent-thinking/references/board-protocol-rules.md)
 2. skill behavior:
    - [skills/emergent-thinking/SKILL.md](./skills/emergent-thinking/SKILL.md)
-   - [references/how-to-use-subagents.md](./references/how-to-use-subagents.md)
+   - [skills/emergent-thinking/references/how-to-use-subagents.md](./skills/emergent-thinking/references/how-to-use-subagents.md)
 3. CLI and storage engine:
    - `src/**`
 
@@ -29,8 +29,8 @@ Many behavior changes should be done without touching TypeScript.
 Start here:
 
 - [skills/emergent-thinking/SKILL.md](./skills/emergent-thinking/SKILL.md)
-- [references/board-protocol-rules.md](./references/board-protocol-rules.md)
-- [references/how-to-use-subagents.md](./references/how-to-use-subagents.md)
+- [skills/emergent-thinking/references/board-protocol-rules.md](./skills/emergent-thinking/references/board-protocol-rules.md)
+- [skills/emergent-thinking/references/how-to-use-subagents.md](./skills/emergent-thinking/references/how-to-use-subagents.md)
 
 Good prompt-layer changes:
 
@@ -86,6 +86,7 @@ pnpm bench:xiangqi:claude
 pnpm bench:xiangqi:claude:emergent
 pnpm bench:xiangqi:claude:single-agent
 pnpm bench:xiangqi:claude:subagents
+pnpm bench:xiangqi:claude:emergent -- --skill=v5
 ```
 
 Use this layer when:

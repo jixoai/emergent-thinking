@@ -8,6 +8,12 @@ import {
   type EmergentBoardSnapshot,
 } from "../src/benchmark/emergent-loop.ts";
 import {
+  assertEmergentSkillFileExists,
+  getEmergentSkillReferencePath,
+  readOptionValue,
+  resolveEmergentSkillFilePath,
+} from "../src/benchmark/skill-files.ts";
+import {
   buildDelegationPromptContext,
   type DelegationMode,
   fileExists,
@@ -35,11 +41,9 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(__dirname, "..");
 const benchmarkRoot = join(repoRoot, "benchmarks", "artifactsbench-dino");
 const cliPath = join(repoRoot, "src", "cli.ts");
-const skillFilePath = join(repoRoot, "skills", "emergent-thinking", "SKILL.md");
-const subagentReferenceFilePath = join(
-  repoRoot,
-  "references",
+const subagentReferenceFilePath = getEmergentSkillReferencePath(
   "how-to-use-subagents.md",
+  repoRoot,
 );
 const taskSourcePath = join(benchmarkRoot, "task.md");
 const baselineTemplatePath = join(benchmarkRoot, "baseline-template.md");
@@ -249,6 +253,7 @@ async function runEmergentVariant(input: {
   draftFile: string;
   qaFile: string;
   serverBaseUrl: string;
+  skillFilePath: string;
   taskFile: string;
   tempRoot: string;
 }) {
@@ -269,12 +274,12 @@ async function runEmergentVariant(input: {
     DRAFT_URL: `${input.serverBaseUrl}/${delegation.variantLabel}/${input.draftFile}`,
     QA_FILE: input.qaFile,
     QA_URL: `${input.serverBaseUrl}/${delegation.variantLabel}/${input.qaFile}`,
-      SESSION_KEY: sessionKey,
-      DELEGATION_RULES: delegation.delegationRules,
-      SKILL_FILE: skillFilePath,
-      SUBAGENT_REFERENCE_SECTION: delegation.subagentReferenceSection,
-      TASK_FILE: join(workspace, "TASK.md"),
-    });
+    SESSION_KEY: sessionKey,
+    DELEGATION_RULES: delegation.delegationRules,
+    SKILL_FILE: input.skillFilePath,
+    SUBAGENT_REFERENCE_SECTION: delegation.subagentReferenceSection,
+    TASK_FILE: join(workspace, "TASK.md"),
+  });
 
   const agentBrowser = await startAgentBrowserDaemon(
     toAgentBrowserSession(sessionKey),
@@ -426,6 +431,7 @@ async function runEmergentVariant(input: {
 }
 
 async function main() {
+  const options = parseArgs(Deno.args);
   const tempRoot = await Deno.makeTempDir({ prefix: "artifactsbench-dino." });
   const sharedTaskPath = join(tempRoot, "TASK.md");
   const draftFile = "artifactsbench-dino-draft.html";
@@ -468,6 +474,7 @@ async function main() {
         draftFile,
         qaFile,
         serverBaseUrl: server.baseUrl,
+        skillFilePath: options.skillFilePath,
         taskFile: sharedTaskPath,
         tempRoot,
       }),
@@ -477,6 +484,7 @@ async function main() {
         draftFile,
         qaFile,
         serverBaseUrl: server.baseUrl,
+        skillFilePath: options.skillFilePath,
         taskFile: sharedTaskPath,
         tempRoot,
       }),
@@ -501,6 +509,40 @@ async function main() {
   } finally {
     server.close();
   }
+}
+
+function parseArgs(args: string[]) {
+  let skill: string | undefined;
+  let skillFile: string | undefined;
+
+  for (let index = 0; index < args.length; index += 1) {
+    const arg = args[index]!;
+    const skillAlias = readOptionValue(args, index, "--skill");
+    if (skillAlias !== undefined) {
+      skill = skillAlias.value;
+      index = skillAlias.nextIndex;
+      continue;
+    }
+
+    const skillFileOption = readOptionValue(args, index, "--skill-file");
+    if (skillFileOption !== undefined) {
+      skillFile = skillFileOption.value;
+      index = skillFileOption.nextIndex;
+      continue;
+    }
+
+    throw new Error(`Unsupported argument: ${arg}`);
+  }
+
+  const skillFilePath = resolveEmergentSkillFilePath({
+    cwd: Deno.cwd(),
+    repoRoot,
+    skill,
+    skillFile,
+  });
+  assertEmergentSkillFileExists(skillFilePath);
+
+  return { skillFilePath };
 }
 
 await main();

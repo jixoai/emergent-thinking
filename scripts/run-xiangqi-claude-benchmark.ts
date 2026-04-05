@@ -3,6 +3,13 @@
 import { dirname, extname, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import {
+  assertEmergentSkillFileExists,
+  getEmergentSkillReferencePath,
+  readOptionValue,
+  resolveEmergentSkillFilePath,
+} from "../src/benchmark/skill-files.ts";
+
 type ClaudeRun = {
   code: number;
   cwd: string;
@@ -65,16 +72,9 @@ const sequentialTemplatePath = join(benchmarkRoot, "sequential-template.md");
 const emergentTemplatePath = join(benchmarkRoot, "skill-template.md");
 const emergentCliPath = join(emergentRepoRoot, "src", "cli.ts");
 const sequentialCliPath = join(sequentialRepoRoot, "src", "cli.ts");
-const emergentSkillFilePath = join(
-  emergentRepoRoot,
-  "skills",
-  "emergent-thinking",
-  "SKILL.md",
-);
-const emergentSubagentReferencePath = join(
-  emergentRepoRoot,
-  "references",
+const emergentSubagentReferencePath = getEmergentSkillReferencePath(
   "how-to-use-subagents.md",
+  emergentRepoRoot,
 );
 const sequentialSkillFilePath = join(
   sequentialRepoRoot,
@@ -548,6 +548,7 @@ async function runCliJson(
 }
 
 async function main() {
+  const options = parseArgs(Deno.args);
   const tempRoot = await Deno.makeTempDir({ prefix: "claude-thinking-benchmark." });
   const baselineDir = join(tempRoot, "baseline");
   const sequentialDir = join(tempRoot, "sequential");
@@ -614,7 +615,7 @@ async function main() {
       QA_FILE: emergentQaFile,
       QA_URL: `${server.baseUrl}/emergent/${emergentQaFile}`,
       SESSION_KEY: emergentSessionKey,
-      SKILL_FILE: emergentSkillFilePath,
+      SKILL_FILE: options.skillFilePath,
       SUBAGENT_REFERENCE_FILE: emergentSubagentReferencePath,
       TASK_FILE: join(emergentDir, "TASK.md"),
     });
@@ -1075,6 +1076,40 @@ async function main() {
     ]);
     server.close();
   }
+}
+
+function parseArgs(args: string[]) {
+  let skill: string | undefined;
+  let skillFile: string | undefined;
+
+  for (let index = 0; index < args.length; index += 1) {
+    const arg = args[index]!;
+    const skillAlias = readOptionValue(args, index, "--skill");
+    if (skillAlias !== undefined) {
+      skill = skillAlias.value;
+      index = skillAlias.nextIndex;
+      continue;
+    }
+
+    const skillFileOption = readOptionValue(args, index, "--skill-file");
+    if (skillFileOption !== undefined) {
+      skillFile = skillFileOption.value;
+      index = skillFileOption.nextIndex;
+      continue;
+    }
+
+    throw new Error(`Unsupported argument: ${arg}`);
+  }
+
+  const skillFilePath = resolveEmergentSkillFilePath({
+    cwd: Deno.cwd(),
+    repoRoot: emergentRepoRoot,
+    skill,
+    skillFile,
+  });
+  assertEmergentSkillFileExists(skillFilePath);
+
+  return { skillFilePath };
 }
 
 await main();

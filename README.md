@@ -71,8 +71,8 @@ The normal usage is:
 If you want the actual operating protocol, read:
 
 - [skills/emergent-thinking/SKILL.md](./skills/emergent-thinking/SKILL.md)
-- [references/board-protocol-rules.md](./references/board-protocol-rules.md)
-- [references/how-to-use-subagents.md](./references/how-to-use-subagents.md)
+- [skills/emergent-thinking/references/board-protocol-rules.md](./skills/emergent-thinking/references/board-protocol-rules.md)
+- [skills/emergent-thinking/references/how-to-use-subagents.md](./skills/emergent-thinking/references/how-to-use-subagents.md)
 
 If you want contribution, benchmark reproduction, or protocol iteration guidance, read:
 
@@ -90,6 +90,6 @@ It is one concrete signal that the protocol can improve move ordering, and that 
 ## Repository Pointers
 
 - Skill: [skills/emergent-thinking/SKILL.md](./skills/emergent-thinking/SKILL.md)
-- Core protocol rules: [references/board-protocol-rules.md](./references/board-protocol-rules.md)
-- Subagent extension: [references/how-to-use-subagents.md](./references/how-to-use-subagents.md)
+- Core protocol rules: [skills/emergent-thinking/references/board-protocol-rules.md](./skills/emergent-thinking/references/board-protocol-rules.md)
+- Subagent extension: [skills/emergent-thinking/references/how-to-use-subagents.md](./skills/emergent-thinking/references/how-to-use-subagents.md)
 - Contribution and benchmark reproduction: [CONTRIBUTING.md](./CONTRIBUTING.md)

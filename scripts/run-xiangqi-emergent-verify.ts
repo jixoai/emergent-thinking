@@ -11,6 +11,12 @@ import {
   type EmergentBoardSnapshot,
 } from "../src/benchmark/emergent-loop.ts";
 import {
+  assertEmergentSkillFileExists,
+  getEmergentSkillReferencePath,
+  readOptionValue,
+  resolveEmergentSkillFilePath,
+} from "../src/benchmark/skill-files.ts";
+import {
   buildDelegationPromptContext,
   fileExists,
   getCliData,
@@ -86,16 +92,9 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(__dirname, "..");
 const benchmarkRoot = join(repoRoot, "benchmarks", "xiangqi-pwa");
 const cliPath = join(repoRoot, "src", "cli.ts");
-const defaultSkillFilePath = join(
-  repoRoot,
-  "skills",
-  "emergent-thinking",
-  "SKILL.md",
-);
-const subagentReferenceFilePath = join(
-  repoRoot,
-  "references",
+const subagentReferenceFilePath = getEmergentSkillReferencePath(
   "how-to-use-subagents.md",
+  repoRoot,
 );
 const taskSourcePath = join(benchmarkRoot, "task.md");
 
@@ -939,28 +938,46 @@ async function main() {
 
 function parseArgs(args: string[]) {
   let delegationMode: DelegationMode = "subagents";
-  let skillFilePath = defaultSkillFilePath;
+  let skill: string | undefined;
+  let skillFile: string | undefined;
 
   for (let index = 0; index < args.length; index += 1) {
     const arg = args[index]!;
-    if (arg === "--delegation-mode") {
-      const value = args[index + 1];
+    const delegation = readOptionValue(args, index, "--delegation-mode");
+    if (delegation !== undefined) {
+      const value = delegation.value;
       if (value !== "single-agent" && value !== "subagents") {
         throw new Error(`Unsupported delegation mode: ${value ?? "<missing>"}`);
       }
       delegationMode = value;
-      index += 1;
+      index = delegation.nextIndex;
       continue;
     }
-    if (arg === "--skill-file") {
-      const value = args[index + 1];
-      if (!value) {
-        throw new Error("Missing value for --skill-file");
-      }
-      skillFilePath = resolve(Deno.cwd(), value);
-      index += 1;
+
+    const skillAlias = readOptionValue(args, index, "--skill");
+    if (skillAlias !== undefined) {
+      skill = skillAlias.value;
+      index = skillAlias.nextIndex;
+      continue;
     }
+
+    const skillFileOption = readOptionValue(args, index, "--skill-file");
+    if (skillFileOption !== undefined) {
+      skillFile = skillFileOption.value;
+      index = skillFileOption.nextIndex;
+      continue;
+    }
+
+    throw new Error(`Unsupported argument: ${arg}`);
   }
+
+  const skillFilePath = resolveEmergentSkillFilePath({
+    cwd: Deno.cwd(),
+    repoRoot,
+    skill,
+    skillFile,
+  });
+  assertEmergentSkillFileExists(skillFilePath);
 
   return { delegationMode, skillFilePath };
 }

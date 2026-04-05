@@ -4,7 +4,7 @@ This file is the canonical rule source for the emergent board protocol.
 
 - `evals/inspect_ai` should project these rules into direct-model prompts.
 - `skills/emergent-thinking/SKILL.md` should reference these rules instead of restating a divergent version.
-- `references/how-to-use-subagents.md` should extend these rules, not redefine them.
+- `skills/emergent-thinking/references/how-to-use-subagents.md` should extend these rules, not redefine them.
 
 ## Move Order
 

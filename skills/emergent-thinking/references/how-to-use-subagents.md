@@ -5,7 +5,7 @@ If subagents are unavailable, ignore this file and stay in the normal single-age
 
 Canonical move-order and structure-sweep semantics still come from:
 
-- `references/board-protocol-rules.md`
+- `board-protocol-rules.md`
 
 ## Core Idea
 
