@@ -1,6 +1,6 @@
 {
   "name": "emergent-thinking",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "description": "CLI-first local attention engine for project-scoped AI reasoning",
   "type": "module",
   "packageManager": "pnpm@10.22.0",

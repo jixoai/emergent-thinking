@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.3
+
+### Patch Changes
+
+- 435d0cb: Support benchmark-level skill aliases and bundle the skill reference docs inside the emergent-thinking skill package.
+
 ## 0.2.2
 
 ### Patch Changes
