@@ -24,6 +24,11 @@ export function resolveExternalRunner(env: NodeJS.ProcessEnv): ExternalSetupRunn
   return "npx";
 }
 
+export function resolveSkillsRunner(env: NodeJS.ProcessEnv): ExternalSetupRunner {
+  const runner = resolveExternalRunner(env);
+  return runner === "bunx" ? "npx" : runner;
+}
+
 export function resolvePackageManager(env: NodeJS.ProcessEnv): PackageManager {
   const runner = resolveExternalRunner(env);
   if (runner === "bunx") {

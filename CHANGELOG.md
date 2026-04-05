@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.4
+
+### Patch Changes
+
+- Improve runtime compatibility and installer reliability.
+  - Prefer `bun:sqlite` on Bun, `node:sqlite` on Node/Deno, and only fall back to `better-sqlite3` for older Node environments.
+  - Force `skills add` to run through `npx` when `emergent-thinking install` is invoked from Bun.
+  - Include the package version in every `ok:false` CLI error envelope.
+
 ## 0.2.3
 
 ### Patch Changes

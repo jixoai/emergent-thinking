@@ -40,6 +40,22 @@ describe("cli metadata", () => {
     expect(protocol.length).toBeGreaterThan(10);
   });
 
+  it("includes the package version in error envelopes", async () => {
+    const packageJson = JSON.parse(
+      await readFile(join(packageRoot, "package.json"), "utf8"),
+    ) as { version?: unknown };
+
+    const result = await invokeCli(["board", "judge"], {
+      cwd: packageRoot,
+    });
+
+    expect(result.exitCode).toBe(1);
+    expect(result.stderrJson).toMatchObject({
+      ok: false,
+      version: packageJson.version,
+    });
+  });
+
   it("defaults compact to plain text and supports structured JSON mode", async () => {
     const workspace = await createGitWorkspace();
     try {

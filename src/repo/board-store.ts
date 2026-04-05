@@ -14,7 +14,6 @@ import {
   type SqliteDatabase,
   type SqliteRow,
   openSqliteDatabase,
-  sqliteRuntimeVersion,
 } from "../runtime/sqlite.js";
 import { isWalSafe } from "../runtime/sqlite-version.js";
 import { boardDirectory } from "./board-meta.js";
@@ -178,7 +177,7 @@ export function positionCount(database: SqliteDatabase) {
 }
 
 function configureDatabase(database: SqliteDatabase) {
-  const version = sqliteRuntimeVersion() ?? "0.0.0";
+  const version = database.sqliteVersion ?? "0.0.0";
   const journalMode = isWalSafe(version) ? "WAL" : "DELETE";
   database.exec(`pragma journal_mode = ${journalMode}`);
   database.exec("pragma synchronous = NORMAL");

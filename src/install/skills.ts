@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
 
-import { resolveExternalRunner } from "./external.js";
+import { resolveSkillsRunner } from "./external.js";
 import type {
   ExternalInvocation,
   ExternalSetupRunner,
@@ -17,7 +17,7 @@ type SkillSelectionLock = {
 };
 
 export function buildSkillsAddInvocation(options: SetupOptions, env: NodeJS.ProcessEnv): ExternalInvocation {
-  const command = options.runner === "auto" ? resolveExternalRunner(env) : options.runner;
+  const command = options.runner === "auto" ? resolveSkillsRunner(env) : options.runner;
   const args = ["skills", "add", options.source, "--skill", options.skill];
 
   if (options.scope === "global") {

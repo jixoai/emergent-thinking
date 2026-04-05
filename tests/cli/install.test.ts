@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import {
   buildGlobalPackageInvocation,
   resolveExternalRunner,
+  resolveSkillsRunner,
   shouldInheritInteractiveStdio,
 } from "../../src/install/external.js";
 import { parseSetupArgs } from "../../src/install/options.js";
@@ -80,6 +81,9 @@ describe("setup command invocations", () => {
     expect(
       resolveExternalRunner({ npm_config_user_agent: "npm/11.6.1 node/v24.0.0" }),
     ).toBe("npx");
+    expect(
+      resolveSkillsRunner({ npm_config_user_agent: "bun/1.3.10 npm/? node/v24.14.1" }),
+    ).toBe("npx");
   });
 
   it("builds the delegated skills add command", () => {
@@ -104,6 +108,15 @@ describe("setup command invocations", () => {
       ],
       command: "pnpx",
     });
+  });
+
+  it("keeps skills on npx when auto-detecting a bun caller", () => {
+    const invocation = buildSkillsAddInvocation(
+      parseSetupArgs("install", ["-y"]),
+      { npm_config_user_agent: "bun/1.3.10 npm/? node/v24.14.1" },
+    );
+
+    expect(invocation.command).toBe("npx");
   });
 
   it("builds the global package upgrade command", () => {

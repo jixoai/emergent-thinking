@@ -104,7 +104,15 @@ export async function runCli(argv: string[], io: RunCliOptions) {
     await writeJson(io.stdout, { ok: true, data: result.data }, { pretty: parsed.pretty });
     return 0;
   } catch (error) {
-    await writeJson(io.stderr, { ok: false, error: errorData(error) }, { pretty: true });
+    await writeJson(
+      io.stderr,
+      {
+        ok: false,
+        error: errorData(error),
+        version: await getPackageVersion(),
+      },
+      { pretty: true },
+    );
     return 1;
   }
 }
